@@ -10,8 +10,6 @@ def save_result(result: dict) -> None:
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     path = RESULTS_DIR / 'results.json'
     history = json.loads(path.read_text(encoding='utf-8')) if path.exists() else []
-    if not isinstance(history, list):
-        raise ValueError('В results.json ожидается список результатов')
     history.append(result)
     with NamedTemporaryFile('w', dir=RESULTS_DIR, delete=False, encoding='utf-8') as file:
         temp = Path(file.name)
