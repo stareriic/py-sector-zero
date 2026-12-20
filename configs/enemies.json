@@ -6,7 +6,10 @@
         "animation_time": 0.25,
         "speed": 3.0,
         "radius": 0.25,
-        "stop_distance": 1.0
+        "stop_distance": 1.0,
+        "attack_damage": 25,
+        "attack_delay": 1.2,
+        "accuracy": 0.35
     },
     "guard": {
         "sprite_directory": "soldier",
@@ -15,6 +18,9 @@
         "animation_time": 0.18,
         "speed": 1.8,
         "radius": 0.2,
-        "stop_distance": 4.0
+        "stop_distance": 4.0,
+        "attack_damage": 10,
+        "attack_delay": 1.0,
+        "accuracy": 0.15
     }
 }

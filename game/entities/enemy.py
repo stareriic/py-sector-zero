@@ -1,5 +1,6 @@
 import math
 from enum import Enum
+from random import random
 
 import pygame
 
@@ -13,6 +14,7 @@ class EnemyState(Enum):
     CHASE = "chase"
     SEARCH = "search"
     HOLD = "hold"
+    ATTACK = "attack"
 
 
 class Enemy:
@@ -27,10 +29,25 @@ class Enemy:
         self.radius = float(stats["radius"])
         self.stop_distance = float(stats["stop_distance"])
         interval = float(stats["animation_time"])
+        self.attack_damage = stats["attack_damage"]
+        self.attack_delay = float(stats["attack_delay"])
+        self.accuracy = float(stats["accuracy"])
+        self.attack_timer = 0.0
+        if type(self.attack_damage) is not int or self.attack_damage < 0:
+            raise ValueError(f"{kind}: урон должен быть неотрицательным целым числом")
+        if not math.isfinite(self.attack_delay) or self.attack_delay <= 0:
+            raise ValueError(f"{kind}: интервал атаки должен быть положительным")
+        if not 0 <= self.accuracy <= 1:
+            raise ValueError(f"{kind}: вероятность попадания должна быть от 0 до 1")
 
         directory = SPRITES_DIR / "enemies" / stats["sprite_directory"]
         self.idle = Animation(directory / "idle", interval, loop=True)
         self.walk = Animation(directory / "walk", interval, loop=True)
+        self.attack_animation = Animation(directory / "attack", interval)
+        # Удар приходится на конец цикла. Длинную анимацию ускоряем до длины цикла.
+        frames = len(self.attack_animation.frames)
+        self.attack_duration = min(self.attack_delay, frames * interval)
+        self.attack_animation.frame_time = self.attack_duration / frames
         self.animation = self.idle
         self.animation.play()
         self.state = EnemyState.IDLE
@@ -49,11 +66,41 @@ class Enemy:
     def update(self, dt, player, raycaster, manager) -> None:
         before = self.x, self.y
         self._follow(dt, player, raycaster, manager)
+        if self.state == EnemyState.HOLD:
+            self._attack(dt, player)
+        else:
+            # Потеря видимости или выход из радиуса отменяет подготовку удара.
+            self.attack_timer = 0.0
+
+        if self.state == EnemyState.ATTACK:
+            self.animation = self.attack_animation
+            return
+
         animation = self.walk if before != (self.x, self.y) else self.idle
         if animation is not self.animation:
             self.animation = animation
             self.animation.play()
         self.animation.update(dt)
+
+    def _attack(self, dt: float, player) -> None:
+        """Одна попытка попадания за интервал непрерывной видимости в радиусе атаки."""
+        self.attack_timer += dt
+        if self.attack_timer + 1e-10 >= self.attack_delay:
+            self.attack_timer = max(0.0, self.attack_timer - self.attack_delay)
+            if random() < self.accuracy:
+                player.take_damage(self.attack_damage)
+            if not player.is_alive:
+                self.state = EnemyState.IDLE
+                self.attack_timer = 0.0
+                self.last_seen = None
+                return
+
+        # Синхронизируем кадр с таймером: смена FPS не влияет на момент удара.
+        elapsed = self.attack_timer - (self.attack_delay - self.attack_duration)
+        if elapsed >= 0:
+            self.state = EnemyState.ATTACK
+            frame = int(elapsed / self.attack_animation.frame_time)
+            self.attack_animation.frame_index = min(frame, len(self.attack_animation.frames) - 1)
 
     def _follow(self, dt, player, raycaster, manager) -> None:
         """Переходы между ожиданием, погоней, поиском и удержанием дистанции."""
