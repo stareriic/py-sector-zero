@@ -14,53 +14,68 @@ class Player:
 
         self.speed = 5.0
         self.rotation_speed = 2.5
+        self.radius = 0.2
+        self.mouse_sensitivity = game.config.get_float("controls", "mouse_sensitivity")
+        self.key_forward = self._get_key("move_forward")
+        self.key_backward = self._get_key("move_backward")
+        self.key_left = self._get_key("move_left")
+        self.key_right = self._get_key("move_right")
 
-    def movement(self) -> None:
-        """Обрабатывает движение и поворот игрока."""
-        keys = pygame.key.get_pressed()
+    def _get_key(self, action: str) -> int:
+        """Преобразует имя клавиши из INI в код Pygame."""
+        name = self.game.config.get("controls", action).lower()
+        return pygame.key.key_code("return" if name == "enter" else name)
+
+    def mouse_control(self) -> None:
+        """Смещение мыши уже накоплено за кадр, поэтому время не умножаем."""
+        dx, _ = pygame.mouse.get_rel()
+        self.angle += dx * self.mouse_sensitivity
+
+    def keyboard_rotation(self, keys) -> None:
+        """Поворачивает камеру стрелками с заданной угловой скоростью."""
+        direction = keys[pygame.K_RIGHT] - keys[pygame.K_LEFT]
+        self.angle += direction * self.rotation_speed * self.game.delta_time
+
+    def movement(self, keys) -> None:
+        """Нормализует направление и переводит его из локальных осей в мировые."""
+        forward = keys[self.key_forward] - keys[self.key_backward]
+        strafe = keys[self.key_right] - keys[self.key_left]
+        length = math.hypot(forward, strafe)
+        if not length:
+            return
+
+        step = self.speed * self.game.delta_time / length
         sin_a = math.sin(self.angle)
         cos_a = math.cos(self.angle)
-        speed = self.speed * self.game.delta_time
-
-        dx = 0.0
-        dy = 0.0
-
-        if keys[pygame.K_w]:
-            dx += cos_a * speed
-            dy += sin_a * speed
-        if keys[pygame.K_s]:
-            dx -= cos_a * speed
-            dy -= sin_a * speed
-        if keys[pygame.K_a]:
-            dx += sin_a * speed
-            dy -= cos_a * speed
-        if keys[pygame.K_d]:
-            dx -= sin_a * speed
-            dy += cos_a * speed
-
+        dx = (forward * cos_a - strafe * sin_a) * step
+        dy = (forward * sin_a + strafe * cos_a) * step
         self.check_wall_collision(dx, dy)
 
-        rotation = self.rotation_speed * self.game.delta_time
-        if keys[pygame.K_LEFT]:
-            self.angle -= rotation
-        if keys[pygame.K_RIGHT]:
-            self.angle += rotation
-
-        self.angle %= math.tau
-
     def can_move(self, x: float, y: float) -> bool:
-        """Проверяет, свободна ли клетка по мировым координатам."""
-        return not self.game.map.is_wall(math.floor(x), math.floor(y))
+        """Проверяет пересечение круга игрока с ближайшими клетками стен."""
+        r = self.radius
+        for row in range(math.floor(y - r), math.floor(y + r) + 1):
+            for col in range(math.floor(x - r), math.floor(x + r) + 1):
+                if not self.game.map.is_wall(col, row):
+                    continue
+
+                # Ближайшая к центру игрока точка прямоугольника стены.
+                closest_x = max(col, min(x, col + 1))
+                closest_y = max(row, min(y, row + 1))
+                if (x - closest_x) ** 2 + (y - closest_y) ** 2 < r ** 2:
+                    return False
+        return True
 
     def check_wall_collision(self, dx: float, dy: float) -> None:
-        """Перемещает игрока по каждой оси отдельно для скольжения вдоль стен."""
-        new_x = self.x + dx
-        if self.can_move(new_x, self.y):
-            self.x = new_x
-
-        new_y = self.y + dy
-        if self.can_move(self.x, new_y):
-            self.y = new_y
+        """Делит длинный шаг на короткие и разрешает скольжение вдоль стен."""
+        steps = max(1, math.ceil(math.hypot(dx, dy) / self.radius))
+        dx /= steps
+        dy /= steps
+        for _ in range(steps):
+            if self.can_move(self.x + dx, self.y):
+                self.x += dx
+            if self.can_move(self.x, self.y + dy):
+                self.y += dy
 
     def draw(self) -> None:
         """Отрисовывает игрока на двумерной карте."""
@@ -79,11 +94,16 @@ class Player:
             ),
             2,
         )
-        pygame.draw.circle(self.game.screen, "green", (screen_x, screen_y), 15)
+        radius = max(1, round(self.radius * size))
+        pygame.draw.circle(self.game.screen, "green", (screen_x, screen_y), radius)
 
     def update(self) -> None:
         """Обновляет состояние игрока."""
-        self.movement()
+        keys = pygame.key.get_pressed()
+        self.mouse_control()
+        self.keyboard_rotation(keys)
+        self.angle %= math.tau
+        self.movement(keys)
 
     @property
     def pos(self) -> tuple[float, float]:

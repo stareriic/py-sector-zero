@@ -16,7 +16,6 @@ class Game:
         level_id = self.config.get_int("gameplay", "default_level")
         self.level_data = load_level(level_id)
         self.map = Map(self.level_data["map"])
-        self.player = Player(self, self.level_data["player"])
 
         pygame.init()
 
@@ -27,27 +26,41 @@ class Game:
         flags = pygame.FULLSCREEN if fullscreen else 0
         self.screen = pygame.display.set_mode((width, height), flags)
         self.clock = pygame.time.Clock()
+        self.player = Player(self, self.level_data["player"])
         self.raycaster = Raycaster(self)
         self.renderer = Renderer(self.screen)
         self.show_map = False
+        self.focused = True
         self.running = False
         self.delta_time = 0.0
 
         title = self.config.get("window", "title") if self.config.config.has_option("window", "title") else "Sector Zero"
         pygame.display.set_caption(title)
 
+    def _capture_mouse(self, active: bool) -> None:
+        """Освобождает курсор вне окна и сбрасывает накопленное смещение."""
+        self.focused = active
+        pygame.event.set_grab(active)
+        pygame.mouse.set_visible(not active)
+        pygame.mouse.get_rel()
+
     def check_events(self) -> None:
         """Обрабатывает события клавиатуры."""
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 self.running = False
+            elif event.type == pygame.WINDOWFOCUSLOST:
+                self._capture_mouse(False)
+            elif event.type == pygame.WINDOWFOCUSGAINED:
+                self._capture_mouse(True)
             elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
                 self.running = False
             elif event.type == pygame.KEYDOWN and event.key == pygame.K_F3:
                 self.show_map = not self.show_map
 
     def update(self) -> None:
-        self.player.update()
+        if self.focused:
+            self.player.update()
         self.raycaster.update()
 
     def draw(self) -> None:
@@ -69,11 +82,13 @@ class Game:
         fps = self.config.get_int("window", "fps")
 
         try:
+            self._capture_mouse(pygame.key.get_focused())
             while self.running:
-                self.delta_time = self.clock.tick(fps) / 1000
+                self.delta_time = min(self.clock.tick(fps) / 1000, 0.1)
                 self.check_events()
                 if self.running:
                     self.update()
                     self.draw()
         finally:
+            self._capture_mouse(False)
             pygame.quit()
