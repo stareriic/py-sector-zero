@@ -32,6 +32,7 @@ class Enemy:
         self.attack_damage = stats["attack_damage"]
         self.attack_delay = float(stats["attack_delay"])
         self.accuracy = float(stats["accuracy"])
+        self.attack_count = 0
         self.attack_timer = 0.0
         if type(self.attack_damage) is not int or self.attack_damage < 0:
             raise ValueError(f"{kind}: урон должен быть неотрицательным целым числом")
@@ -87,6 +88,7 @@ class Enemy:
         self.attack_timer += dt
         if self.attack_timer + 1e-10 >= self.attack_delay:
             self.attack_timer = max(0.0, self.attack_timer - self.attack_delay)
+            self.attack_count += 1
             if random() < self.accuracy:
                 player.take_damage(self.attack_damage)
             if not player.is_alive:

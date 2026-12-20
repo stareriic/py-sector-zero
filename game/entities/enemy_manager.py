@@ -28,9 +28,14 @@ class EnemyManager:
         return all(math.hypot(x - e.x, y - e.y) >= radius + e.radius
                    for e in self.enemies if e is not ignore)
 
-    def update(self, delta_time: float, player, raycaster) -> None:
+    def update(self, delta_time: float, player, raycaster) -> int:
+        """Возвращает число атак за кадр, включая промахи."""
+        attacks = 0
         for enemy in self.enemies:
+            before = enemy.attack_count
             enemy.update(delta_time, player, raycaster, self)
+            attacks += enemy.attack_count - before
+        return attacks
 
     def draw_debug(self, screen: pygame.Surface) -> None:
         """Отмечает противников на карте F3 независимо от видимости."""
