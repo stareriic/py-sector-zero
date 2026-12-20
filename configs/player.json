@@ -1,0 +1,8 @@
+{
+    "speed": 5.0,
+    "rotation_speed": 2.5,
+    "radius": 0.2,
+    "max_health": 100,
+    "recovery_delay": 0.7,
+    "recovery_amount": 1
+}

@@ -21,19 +21,15 @@ class Renderer:
 
     @staticmethod
     def _load_wall_textures() -> dict[int, pygame.Surface]:
-        """Загружает PNG-текстуры стен по числовому имени файла."""
+        """Загружает текстуры стен по числовому имени файла."""
         textures = {}
         for path in (TEXTURES_DIR / "walls").glob("*.png"):
             if path.stem.isdecimal():
                 textures[int(path.stem)] = pygame.image.load(path).convert()
         return textures
 
-    def draw(
-        self,
-        rays: list[tuple[float, float, int, float]],
-        angle: float,
-    ) -> None:
-        """Отрисовывает небо, пол и текстурированные стены."""
+    def draw(self, rays: list[tuple[float, float, int, float]], angle: float) -> None:
+        """Отрисовывает небо, пол и стены."""
         self._draw_background(angle)
 
         for x, (depth, wall_height, wall_id, offset) in enumerate(rays):
@@ -44,20 +40,13 @@ class Renderer:
                 )
 
     def _draw_background(self, angle: float) -> None:
-        """Рисует пол и бесшовно прокручивает небо при повороте."""
+        """Рисует пол и прокручивает небо при повороте."""
         sky_offset = int(angle / math.tau * self.width) % self.width
         self.screen.fill(self.FLOOR)
         self.screen.blit(self.sky, (-sky_offset, 0))
         self.screen.blit(self.sky, (self.width - sky_offset, 0))
 
-    def _draw_wall_column(
-        self,
-        x: int,
-        depth: float,
-        wall_height: float,
-        texture: pygame.Surface,
-        offset: float,
-    ) -> None:
+    def _draw_wall_column(self, x: int, depth: float, wall_height: float, texture: pygame.Surface, offset: float) -> None:
         """Вырезает вертикальную полосу текстуры и растягивает её на экран."""
         texture_width, texture_height = texture.get_size()
         texture_x = min(texture_width - 1, int(offset * texture_width))

@@ -1,10 +1,13 @@
+import json
 import math
 
 import pygame
 
+from ..path import PLAYER_FILE
+
 
 class Player:
-    """Игрок и его перемещение по игровому миру."""
+    """Управление, движение и здоровье игрока."""
 
     def __init__(self, game, data: dict) -> None:
         self.game = game
@@ -12,14 +15,57 @@ class Player:
         self.y = float(data["y"])
         self.angle = float(data["angle"])
 
-        self.speed = 5.0
-        self.rotation_speed = 2.5
-        self.radius = 0.2
+        stats = self._load_stats()
+        self.speed = stats["speed"]
+        self.rotation_speed = stats["rotation_speed"]
+        self.radius = stats["radius"]
+        self.max_health = stats["max_health"]
+        self.health = self.max_health
+        self.recovery_delay = stats["recovery_delay"]
+        self.recovery_amount = stats["recovery_amount"]
+        self.recovery_timer = 0.0
+
         self.mouse_sensitivity = game.config.get_float("controls", "mouse_sensitivity")
         self.key_forward = self._get_key("move_forward")
         self.key_backward = self._get_key("move_backward")
         self.key_left = self._get_key("move_left")
         self.key_right = self._get_key("move_right")
+
+    @staticmethod
+    def _load_stats() -> dict:
+        """Читает и проверяет характеристики при создании игрока."""
+        with PLAYER_FILE.open(encoding="utf-8") as file:
+            stats = json.load(file)
+        for key in ("speed", "rotation_speed", "radius", "recovery_delay"):
+            value = stats.get(key)
+        for key in ("max_health", "recovery_amount"):
+            value = stats.get(key)
+        return stats
+
+    @property
+    def is_alive(self) -> bool:
+        """Жив ли."""
+        return self.health > 0
+
+    def take_damage(self, damage: int) -> None:
+        """Снимает здоровье и начинает отсчёт до восстановления заново."""
+        if not self.is_alive or damage == 0:
+            return
+        self.health = max(0, self.health - damage)
+        self.recovery_timer = 0.0
+
+    def recover_health(self) -> None:
+        """Восстанавливает здоровье за прошедшие интервалы игрового времени."""
+        if not self.is_alive or self.health >= self.max_health:
+            return
+
+        self.recovery_timer += self.game.delta_time
+        while self.recovery_timer + 1e-12 >= self.recovery_delay:
+            self.health = min(self.max_health, self.health + self.recovery_amount)
+            if self.health == self.max_health:
+                self.recovery_timer = 0.0
+                break
+            self.recovery_timer = max(0.0, self.recovery_timer - self.recovery_delay)
 
     def _get_key(self, action: str) -> int:
         """Преобразует имя клавиши из INI в код Pygame."""
@@ -32,12 +78,12 @@ class Player:
         self.angle += dx * self.mouse_sensitivity
 
     def keyboard_rotation(self, keys) -> None:
-        """Поворачивает камеру стрелками с заданной угловой скоростью."""
+        """Поворачивает камеру стрелками"""
         direction = keys[pygame.K_RIGHT] - keys[pygame.K_LEFT]
         self.angle += direction * self.rotation_speed * self.game.delta_time
 
     def movement(self, keys) -> None:
-        """Нормализует направление и переводит его из локальных осей в мировые."""
+        """Нормализует направление"""
         forward = keys[self.key_forward] - keys[self.key_backward]
         strafe = keys[self.key_right] - keys[self.key_left]
         length = math.hypot(forward, strafe)
@@ -59,7 +105,6 @@ class Player:
                 if not self.game.map.is_wall(col, row):
                     continue
 
-                # Ближайшая к центру игрока точка прямоугольника стены.
                 closest_x = max(col, min(x, col + 1))
                 closest_y = max(row, min(y, row + 1))
                 if (x - closest_x) ** 2 + (y - closest_y) ** 2 < r ** 2:
@@ -99,6 +144,10 @@ class Player:
 
     def update(self) -> None:
         """Обновляет состояние игрока."""
+        if not self.is_alive:
+            return
+
+        self.recover_health()
         keys = pygame.key.get_pressed()
         self.mouse_control()
         self.keyboard_rotation(keys)

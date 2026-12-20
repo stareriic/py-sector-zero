@@ -9,6 +9,7 @@ DATA_DIR = ROOT_DIR / "data"
 RESULTS_DIR = ROOT_DIR / "results"
 
 SETTINGS_FILE = CONFIG_DIR / "settings.ini"
+PLAYER_FILE = CONFIG_DIR / "player.json"
 WEAPONS_FILE = CONFIG_DIR / "weapons.json"
 ENEMIES_FILE = CONFIG_DIR / "enemies.json"
 DIFFICULTY_FILE = CONFIG_DIR / "difficulty.json"
