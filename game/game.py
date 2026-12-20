@@ -3,6 +3,7 @@ import pygame
 from .config import Config
 from .entities.player import Player
 from .engine.raycasting import Raycaster
+from .engine.renderer import Renderer
 from .world.loader import load_level
 from .world.map import Map
 
@@ -27,6 +28,8 @@ class Game:
         self.screen = pygame.display.set_mode((width, height), flags)
         self.clock = pygame.time.Clock()
         self.raycaster = Raycaster(self)
+        self.renderer = Renderer(self.screen)
+        self.show_map = False
         self.running = False
         self.delta_time = 0.0
 
@@ -40,17 +43,22 @@ class Game:
                 self.running = False
             elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
                 self.running = False
+            elif event.type == pygame.KEYDOWN and event.key == pygame.K_F3:
+                self.show_map = not self.show_map
 
     def update(self) -> None:
         self.player.update()
         self.raycaster.update()
 
     def draw(self) -> None:
-        """Чистка экрана и вывод текущий кадр."""
-        self.screen.fill("black")
-        self.map.draw(self.screen)
-        self.raycaster.draw_debug()
-        self.player.draw()
+        """F3 переключает вид от первого лица на отладочную карту."""
+        if self.show_map:
+            self.screen.fill("black")
+            self.map.draw(self.screen)
+            self.raycaster.draw_debug()
+            self.player.draw()
+        else:
+            self.renderer.draw(self.raycaster.ray_casting_result)
         pygame.display.flip()
 
     def run(self) -> None:

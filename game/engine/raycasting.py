@@ -3,7 +3,7 @@ import pygame
 
 
 class Raycaster:
-    """Рассчитывает лучи."""
+    """Считаем лучи."""
 
     def __init__(self, game) -> None:
         self.game = game
@@ -46,7 +46,6 @@ class Raycaster:
             height = self.screen_distance / max(corrected_depth, 0.0001)
             self.ray_casting_result.append((corrected_depth, height, texture, offset))
 
-            # Оставляем промежутки между отладочными лучами.
             if ray % 32 == 0 or ray == self.num_rays - 1:
                 if math.isfinite(depth):
                     self.debug_hits.append((hit_x, hit_y))
