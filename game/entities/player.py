@@ -99,17 +99,8 @@ class Player:
 
     def can_move(self, x: float, y: float) -> bool:
         """Проверяет пересечение круга игрока с ближайшими клетками стен."""
-        r = self.radius
-        for row in range(math.floor(y - r), math.floor(y + r) + 1):
-            for col in range(math.floor(x - r), math.floor(x + r) + 1):
-                if not self.game.map.is_wall(col, row):
-                    continue
-
-                closest_x = max(col, min(x, col + 1))
-                closest_y = max(row, min(y, row + 1))
-                if (x - closest_x) ** 2 + (y - closest_y) ** 2 < r ** 2:
-                    return False
-        return True
+        return (self.game.map.can_fit(x, y, self.radius)
+                and self.game.enemy_manager.is_free(x, y, self.radius))
 
     def check_wall_collision(self, dx: float, dy: float) -> None:
         """Делит длинный шаг на короткие и разрешает скольжение вдоль стен."""

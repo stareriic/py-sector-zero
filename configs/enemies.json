@@ -3,12 +3,18 @@
         "sprite_directory": "caco_demon",
         "scale": 0.7,
         "vertical_shift": 0.1,
-        "animation_time": 0.25
+        "animation_time": 0.25,
+        "speed": 3.0,
+        "radius": 0.25,
+        "stop_distance": 1.0
     },
     "guard": {
         "sprite_directory": "soldier",
         "scale": 0.6,
         "vertical_shift": 0.2,
-        "animation_time": 0.18
+        "animation_time": 0.18,
+        "speed": 1.8,
+        "radius": 0.2,
+        "stop_distance": 4.0
     }
 }

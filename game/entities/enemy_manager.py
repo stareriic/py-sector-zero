@@ -9,7 +9,7 @@ from .enemy import Enemy
 
 
 class EnemyManager:
-    """Создаёт противников из описания уровня и обновляет их анимации."""
+    """Создаёт противников из описания уровня и обновляет их поведение."""
 
     def __init__(self, game_map: Map, spawns: list[dict]) -> None:
         self.game_map = game_map
@@ -20,11 +20,17 @@ class EnemyManager:
         for spawn in spawns:
             kind = spawn["type"]
             x, y = float(spawn["x"]), float(spawn["y"])
-            self.enemies.append(Enemy(kind, x, y, types[kind]))
+            enemy = Enemy(kind, x, y, types[kind])
+            self.enemies.append(enemy)
 
-    def update(self, delta_time: float) -> None:
+    def is_free(self, x: float, y: float, radius: float, ignore: Enemy | None = None) -> bool:
+        """Проверяет расстояние до остальных противников."""
+        return all(math.hypot(x - e.x, y - e.y) >= radius + e.radius
+                   for e in self.enemies if e is not ignore)
+
+    def update(self, delta_time: float, player, raycaster) -> None:
         for enemy in self.enemies:
-            enemy.update(delta_time)
+            enemy.update(delta_time, player, raycaster, self)
 
     def draw_debug(self, screen: pygame.Surface) -> None:
         """Отмечает противников на карте F3 независимо от видимости."""

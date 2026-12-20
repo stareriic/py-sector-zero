@@ -70,7 +70,7 @@ class Game:
     def update(self) -> None:
         if self.focused:
             self.player.update()
-            self.enemy_manager.update(self.delta_time)
+            self.enemy_manager.update(self.delta_time, self.player, self.raycaster)
         self.raycaster.update()
 
     def draw(self) -> None:

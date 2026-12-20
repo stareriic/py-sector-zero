@@ -1,3 +1,5 @@
+import math
+
 import pygame
 
 
@@ -19,6 +21,19 @@ class Map:
         if not (0 <= x < self.width and 0 <= y < self.height):
             return True
         return (x, y) in self.world_map
+
+    def can_fit(self, x: float, y: float, r: float) -> bool:
+        """Проверяет круг игрока или противника на пересечение со стенами."""
+        for row in range(math.floor(y - r), math.floor(y + r) + 1):
+            for col in range(math.floor(x - r), math.floor(x + r) + 1):
+                if not self.is_wall(col, row):
+                    continue
+
+                closest_x = max(col, min(x, col + 1))
+                closest_y = max(row, min(y, row + 1))
+                if (x - closest_x) ** 2 + (y - closest_y) ** 2 < r ** 2:
+                    return False
+        return True
 
     def get_tile(self, x: int, y: int) -> int:
         """Возвращает тип стены или 0 для прохода внутри карты."""

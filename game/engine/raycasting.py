@@ -18,6 +18,13 @@ class Raycaster:
         self.max_steps = max(game.map.width, game.map.height)
         self.screen_distance = self.num_rays / (2 * math.tan(self.fov / 2))
 
+    def cast_ray(self, ox: float, oy: float, angle: float) -> tuple[float, int, float, float, float]:
+        """Ближайшее пересечение"""
+        sin_a, cos_a = math.sin(angle), math.cos(angle)
+        horizontal = self._cast_horizontal(ox, oy, sin_a, cos_a)
+        vertical = self._cast_vertical(ox, oy, sin_a, cos_a)
+        return min(horizontal, vertical, key=lambda hit: hit[0])
+
     def ray_cast(self) -> None:
         """Запускает лучи от перса по всему углу обзора."""
         self.ray_casting_result.clear()
@@ -28,17 +35,7 @@ class Raycaster:
         ray_angle = player_angle - self.fov / 2
 
         for ray in range(self.num_rays):
-            sin_a = math.sin(ray_angle)
-            cos_a = math.cos(ray_angle)
-
-            horizontal = self._cast_horizontal(ox, oy, sin_a, cos_a)
-            vertical = self._cast_vertical(ox, oy, sin_a, cos_a)
-
-            depth, texture, offset, hit_x, hit_y = min(
-                horizontal,
-                vertical,
-                key=lambda hit: hit[0],
-            )
+            depth, texture, offset, hit_x, hit_y = self.cast_ray(ox, oy, ray_angle)
 
             corrected_depth = depth * math.cos(
                 player_angle - ray_angle
