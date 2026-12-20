@@ -9,7 +9,7 @@ from .world.map import Map
 
 
 class Game:
-    """Управление окном и главным циклом игры."""
+    """Управление окном"""
     def __init__(self, config: Config | None = None) -> None:
         self.config = config or Config()
 
@@ -37,7 +37,7 @@ class Game:
         pygame.display.set_caption(title)
 
     def check_events(self) -> None:
-        """Обрабатывает события окна и клавиатуры."""
+        """Обрабатывает события клавиатуры."""
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 self.running = False
@@ -58,7 +58,10 @@ class Game:
             self.raycaster.draw_debug()
             self.player.draw()
         else:
-            self.renderer.draw(self.raycaster.ray_casting_result)
+            self.renderer.draw(
+                self.raycaster.ray_casting_result,
+                self.player.angle,
+            )
         pygame.display.flip()
 
     def run(self) -> None:
