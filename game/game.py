@@ -1,6 +1,7 @@
 import pygame
 
 from .config import Config
+from .entities.player import Player
 from .world.loader import load_level
 from .world.map import Map
 
@@ -13,6 +14,7 @@ class Game:
         level_id = self.config.get_int("gameplay", "default_level")
         self.level_data = load_level(level_id)
         self.map = Map(self.level_data["map"])
+        self.player = Player(self, self.level_data["player"])
 
         pygame.init()
 
@@ -24,6 +26,7 @@ class Game:
         self.screen = pygame.display.set_mode((width, height), flags)
         self.clock = pygame.time.Clock()
         self.running = False
+        self.delta_time = 0.0
 
         title = self.config.get("window", "title") if self.config.config.has_option("window", "title") else "Sector Zero"
         pygame.display.set_caption(title)
@@ -38,11 +41,13 @@ class Game:
 
     def update(self) -> None:
         """Обновляет состояние игры."""
+        self.player.update()
 
     def draw(self) -> None:
         """Очищает экран и выводит текущий кадр."""
         self.screen.fill("black")
         self.map.draw(self.screen)
+        self.player.draw()
         pygame.display.flip()
 
     def run(self) -> None:
@@ -52,10 +57,10 @@ class Game:
 
         try:
             while self.running:
+                self.delta_time = self.clock.tick(fps) / 1000
                 self.check_events()
                 if self.running:
                     self.update()
                     self.draw()
-                self.clock.tick(fps)
         finally:
             pygame.quit()
