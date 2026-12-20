@@ -17,7 +17,7 @@ class Animation:
 
     @staticmethod
     def _load_frames(directory: Path, scale: float) -> list[pygame.Surface]:
-        """Загружает PNG с прозрачностью в порядке номеров, а не имён."""
+        """Загружает PNG с прозрачностью в порядке номеров"""
         paths = sorted(
             (p for p in directory.glob("*.png") if p.stem.isdecimal()),
             key=lambda p: int(p.stem),

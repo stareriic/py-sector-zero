@@ -1,0 +1,14 @@
+{
+    "drone": {
+        "sprite_directory": "caco_demon",
+        "scale": 0.7,
+        "vertical_shift": 0.1,
+        "animation_time": 0.25
+    },
+    "guard": {
+        "sprite_directory": "soldier",
+        "scale": 0.6,
+        "vertical_shift": 0.2,
+        "animation_time": 0.18
+    }
+}

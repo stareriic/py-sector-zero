@@ -1,9 +1,11 @@
 import pygame
 
 from .config import Config
+from .entities.enemy_manager import EnemyManager
 from .entities.player import Player
 from .engine.raycasting import Raycaster
 from .engine.renderer import Renderer
+from .engine.sprite_renderer import SpriteRenderer
 from .weapons.weapon import Weapon
 from .world.loader import load_level
 from .world.map import Map
@@ -30,6 +32,8 @@ class Game:
         self.player = Player(self, self.level_data["player"])
         self.raycaster = Raycaster(self)
         self.renderer = Renderer(self.screen)
+        self.enemy_manager = EnemyManager(self.map, self.level_data.get("enemies", []))
+        self.sprite_renderer = SpriteRenderer(self.screen, self.raycaster)
         self.weapon = Weapon(self)
         self.show_map = False
         self.focused = True
@@ -66,6 +70,7 @@ class Game:
     def update(self) -> None:
         if self.focused:
             self.player.update()
+            self.enemy_manager.update(self.delta_time)
         self.raycaster.update()
 
     def draw(self) -> None:
@@ -74,12 +79,14 @@ class Game:
             self.screen.fill("black")
             self.map.draw(self.screen)
             self.raycaster.draw_debug()
+            self.enemy_manager.draw_debug(self.screen)
             self.player.draw()
         else:
             self.renderer.draw(
                 self.raycaster.ray_casting_result,
                 self.player.angle,
             )
+            self.sprite_renderer.draw(self.player, self.enemy_manager.enemies)
             self.weapon.draw()
         pygame.display.flip()
 
