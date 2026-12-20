@@ -4,6 +4,7 @@ from .config import Config
 from .entities.player import Player
 from .engine.raycasting import Raycaster
 from .engine.renderer import Renderer
+from .weapons.weapon import Weapon
 from .world.loader import load_level
 from .world.map import Map
 
@@ -29,6 +30,7 @@ class Game:
         self.player = Player(self, self.level_data["player"])
         self.raycaster = Raycaster(self)
         self.renderer = Renderer(self.screen)
+        self.weapon = Weapon(self)
         self.show_map = False
         self.focused = True
         self.running = False
@@ -45,7 +47,7 @@ class Game:
         pygame.mouse.get_rel()
 
     def check_events(self) -> None:
-        """Обрабатывает события клавиатуры."""
+        """Обрабатывает события окна, клавиатуры и мыши."""
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 self.running = False
@@ -57,6 +59,9 @@ class Game:
                 self.running = False
             elif event.type == pygame.KEYDOWN and event.key == pygame.K_F3:
                 self.show_map = not self.show_map
+            elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                if self.focused and not self.show_map:
+                    self.weapon.fire()
 
     def update(self) -> None:
         if self.focused:
@@ -75,6 +80,7 @@ class Game:
                 self.raycaster.ray_casting_result,
                 self.player.angle,
             )
+            self.weapon.draw()
         pygame.display.flip()
 
     def run(self) -> None:
@@ -85,6 +91,9 @@ class Game:
             self._capture_mouse(pygame.key.get_focused())
             while self.running:
                 self.delta_time = min(self.clock.tick(fps) / 1000, 0.1)
+                # Время предыдущего кадра не должно сокращать новый выстрел.
+                if self.focused:
+                    self.weapon.update()
                 self.check_events()
                 if self.running:
                     self.update()
