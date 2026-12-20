@@ -2,8 +2,8 @@ from game.game import Game
 
 
 def main() -> None:
-    """Тачка входа"""
-    game.run()
+    """Точка входа в игру."""
+    Game().run()
 
 
 if __name__ == "__main__":

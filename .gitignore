@@ -1,0 +1,27 @@
+# Python файлы и предсборка
+__pycache__/
+*.py[cod]
+
+# Виртуальное окружение
+.venv/
+venv/
+
+# IDE
+.idea/
+.vscode/
+
+# Кэш ОС windows (вдруг)
+Thumbs.db
+
+# Тесты и покрытие
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Файлы игры
+results/
+assets/
+
+*.log
+/tests/testik.py
+/tests/testik.py
