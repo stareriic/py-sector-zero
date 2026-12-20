@@ -38,8 +38,7 @@ class Player:
             dx -= sin_a * speed
             dy += cos_a * speed
 
-        self.x += dx
-        self.y += dy
+        self.check_wall_collision(dx, dy)
 
         rotation = self.rotation_speed * self.game.delta_time
         if keys[pygame.K_LEFT]:
@@ -48,6 +47,20 @@ class Player:
             self.angle += rotation
 
         self.angle %= math.tau
+
+    def can_move(self, x: float, y: float) -> bool:
+        """Проверяет, свободна ли клетка по мировым координатам."""
+        return not self.game.map.is_wall(math.floor(x), math.floor(y))
+
+    def check_wall_collision(self, dx: float, dy: float) -> None:
+        """Перемещает игрока по каждой оси отдельно для скольжения вдоль стен."""
+        new_x = self.x + dx
+        if self.can_move(new_x, self.y):
+            self.x = new_x
+
+        new_y = self.y + dy
+        if self.can_move(self.x, new_y):
+            self.y = new_y
 
     def draw(self) -> None:
         """Отрисовывает игрока на двумерной карте."""

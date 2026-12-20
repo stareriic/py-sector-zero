@@ -2,6 +2,7 @@ import pygame
 
 from .config import Config
 from .entities.player import Player
+from .engine.raycasting import Raycaster
 from .world.loader import load_level
 from .world.map import Map
 
@@ -25,6 +26,7 @@ class Game:
         flags = pygame.FULLSCREEN if fullscreen else 0
         self.screen = pygame.display.set_mode((width, height), flags)
         self.clock = pygame.time.Clock()
+        self.raycaster = Raycaster(self)
         self.running = False
         self.delta_time = 0.0
 
@@ -40,18 +42,18 @@ class Game:
                 self.running = False
 
     def update(self) -> None:
-        """Обновляет состояние игры."""
         self.player.update()
+        self.raycaster.update()
 
     def draw(self) -> None:
-        """Очищает экран и выводит текущий кадр."""
+        """Чистка экрана и вывод текущий кадр."""
         self.screen.fill("black")
         self.map.draw(self.screen)
+        self.raycaster.draw_debug()
         self.player.draw()
         pygame.display.flip()
 
     def run(self) -> None:
-        """Запускает главный игровой цикл."""
         self.running = True
         fps = self.config.get_int("window", "fps")
 
