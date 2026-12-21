@@ -20,8 +20,6 @@ htmlcov/
 
 # Файлы игры
 results/
-assets/
 
 *.log
-/tests/testik.py
 /tests/testik.py

@@ -6,7 +6,7 @@ from ..path import SOUNDS_DIR
 
 
 class AudioManager:
-    """Музыка и эффекты с уровнями громкости из конфига ini."""
+    """Музыка из конфига ini."""
 
     def __init__(self, config) -> None:
         self.effects = {}
@@ -16,7 +16,7 @@ class AudioManager:
             return
         master = config.get_float('audio', 'master_volume') / 100
         volume = master * config.get_float('audio', 'effects_volume') / 100
-        for name in ('shotgun', 'npc_attack', 'player_pain'):
+        for name in ('shotgun', 'npc_attack', 'player_pain', 'npc_pain', 'npc_death'):
             try:
                 sound = pygame.mixer.Sound(SOUNDS_DIR / f'{name}.wav')
                 sound.set_volume(volume * (0.2 if name == 'npc_attack' else 1))

@@ -15,6 +15,8 @@ class EnemyState(Enum):
     SEARCH = "search"
     HOLD = "hold"
     ATTACK = "attack"
+    PAIN = "pain"
+    DEATH = "death"
 
 
 class Enemy:
@@ -29,23 +31,20 @@ class Enemy:
         self.radius = float(stats["radius"])
         self.stop_distance = float(stats["stop_distance"])
         interval = float(stats["animation_time"])
+        self.health = stats["health"]
         self.attack_damage = stats["attack_damage"]
         self.attack_delay = float(stats["attack_delay"])
         self.accuracy = float(stats["accuracy"])
         self.attack_count = 0
         self.attack_timer = 0.0
-        if type(self.attack_damage) is not int or self.attack_damage < 0:
-            raise ValueError(f"{kind}: урон должен быть неотрицательным целым числом")
-        if not math.isfinite(self.attack_delay) or self.attack_delay <= 0:
-            raise ValueError(f"{kind}: интервал атаки должен быть положительным")
-        if not 0 <= self.accuracy <= 1:
-            raise ValueError(f"{kind}: вероятность попадания должна быть от 0 до 1")
 
         directory = SPRITES_DIR / "enemies" / stats["sprite_directory"]
         self.idle = Animation(directory / "idle", interval, loop=True)
         self.walk = Animation(directory / "walk", interval, loop=True)
+        self.pain = Animation(directory / "pain", interval)
+        self.death = Animation(directory / "death", interval, hold_last_frame=True)
         self.attack_animation = Animation(directory / "attack", interval)
-        # Удар приходится на конец цикла. Длинную анимацию ускоряем до длины цикла.
+
         frames = len(self.attack_animation.frames)
         self.attack_duration = min(self.attack_delay, frames * interval)
         self.attack_animation.frame_time = self.attack_duration / frames
@@ -64,13 +63,34 @@ class Enemy:
     def map_pos(self) -> tuple[int, int]:
         return math.floor(self.x), math.floor(self.y)
 
+    @property
+    def is_alive(self) -> bool:
+        return self.health > 0
+
+    def take_damage(self, damage: int) -> None:
+        """Попадание прерывает атаку. Смерть необратима до перезапуска."""
+        if not self.is_alive or damage <= 0:
+            return
+        self.health = max(0, self.health - damage)
+        self.attack_timer = 0.0
+        self.state = EnemyState.PAIN if self.is_alive else EnemyState.DEATH
+        self.animation = self.pain if self.is_alive else self.death
+        self.animation.play()
+
     def update(self, dt, player, raycaster, manager) -> None:
+        if not self.is_alive:
+            self.death.update(dt)
+            return
+        if self.state == EnemyState.PAIN:
+            self.pain.update(dt)
+            if self.pain.playing:
+                return
+
         before = self.x, self.y
         self._follow(dt, player, raycaster, manager)
         if self.state == EnemyState.HOLD:
             self._attack(dt, player)
         else:
-            # Потеря видимости или выход из радиуса отменяет подготовку удара.
             self.attack_timer = 0.0
 
         if self.state == EnemyState.ATTACK:
@@ -97,7 +117,6 @@ class Enemy:
                 self.last_seen = None
                 return
 
-        # Синхронизируем кадр с таймером: смена FPS не влияет на момент удара.
         elapsed = self.attack_timer - (self.attack_delay - self.attack_duration)
         if elapsed >= 0:
             self.state = EnemyState.ATTACK
@@ -122,7 +141,6 @@ class Enemy:
                 self.state = EnemyState.HOLD
                 return
             self.state = EnemyState.CHASE
-            # Прямой путь быстрее должно быть, но у угла луч может пройти, а круг — нет.
             if self.route_key and self.route_key[0] == self.last_seen and self.route:
                 self._follow_route(min(step, distance - stop), player, manager)
                 return
@@ -141,7 +159,7 @@ class Enemy:
 
     def _follow_route(self, step, player, manager) -> None:
         """Перестройка маршрут при смене цели или занятых клеток."""
-        blocked = {other.map_pos for other in manager.enemies if other is not self}
+        blocked = {other.map_pos for other in manager.enemies if other is not self and other.is_alive}
         key = self.last_seen, blocked
         if key != self.route_key:
             self.route_key = key

@@ -118,6 +118,11 @@ class Game:
             elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 if self.focused and not self.show_map and self.weapon.fire():
                     self.audio.play(self.weapon.name)
+                    target = self.enemy_manager.handle_shot(
+                        self.player, self.raycaster, self.weapon.damage
+                    )
+                    if target is not None:
+                        self.audio.play('npc_pain' if target.is_alive else 'npc_death')
 
     def update(self) -> None:
         if self.outcome is not None:
@@ -160,6 +165,8 @@ class Game:
             self.sprite_renderer.draw(self.player, self.enemy_manager.enemies)
             self.weapon.draw()
         self.hud.draw(self.player, self.show_map)
+        if not self.show_map:
+            self.hud.draw_crosshair()
         pygame.display.flip()
 
     def run(self) -> None:
@@ -171,7 +178,6 @@ class Game:
             self._capture_mouse(pygame.key.get_focused())
             while self.running:
                 self.delta_time = min(self.clock.tick(fps) / 1000, 0.1)
-                # Время предыдущего кадра не должно сокращать новый выстрел.
                 if self.focused and self.outcome is None:
                     self.weapon.update()
                 self.check_events()

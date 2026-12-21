@@ -7,12 +7,12 @@ import pygame
 class Animation:
     """Проигрывает пронумерованные кадры."""
 
-    def __init__(
-        self, directory: Path, frame_time: float, scale: float = 1.0, loop: bool = False) -> None:
+    def __init__(self, directory: Path, frame_time: float, scale: float = 1.0, loop: bool = False, hold_last_frame: bool = False) -> None:
 
         self.frames = self._load_frames(directory, scale)
         self.frame_time = frame_time
         self.loop = loop
+        self.hold_last_frame = hold_last_frame
         self.stop()
 
     @staticmethod
@@ -23,6 +23,11 @@ class Animation:
             key=lambda p: int(p.stem),
         )
 
+        # Когда алфавитный порядок и нет цифр, то просто по порядку
+        if not paths:
+            paths = sorted(directory.glob("*.png"))
+        if not paths:
+            raise FileNotFoundError(f"Нет кадров анимации: {directory}")
         frames = []
         for path in paths:
             image = pygame.image.load(path).convert_alpha()
@@ -56,6 +61,9 @@ class Animation:
         if self.frame_index >= len(self.frames):
             if self.loop:
                 self.frame_index %= len(self.frames)
+            elif self.hold_last_frame:
+                self.stop()
+                self.frame_index = len(self.frames) - 1
             else:
                 self.stop()
 

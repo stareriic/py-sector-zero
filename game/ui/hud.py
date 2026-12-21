@@ -4,7 +4,7 @@ from ..path import TEXTURES_DIR
 
 
 class HUD:
-    """Здоровье, эффект ранения и итоговый экран."""
+    """Хотбар"""
 
     FLASH_TIME = 0.35
     EXIT_COLOR = (75, 234, 211)
@@ -49,6 +49,15 @@ class HUD:
         label = self.font.render('EXIT', True, self.EXIT_COLOR)
         if label.get_width() < size:
             self.screen.blit(label, label.get_rect(center=rect.center))
+
+    def draw_crosshair(self) -> None:
+        """Контрастный прицел с открытым центром."""
+        x, y = self.screen.get_rect().center
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            start = x + dx * 4, y + dy * 4
+            end = x + dx * 11, y + dy * 11
+            pygame.draw.line(self.screen, 'black', start, end, 3)
+            pygame.draw.line(self.screen, 'white', start, end, 1)
 
     def draw_end(self, outcome: str, saved: bool) -> None:
         self.screen.blit(self.endings[outcome], (0, 0))
